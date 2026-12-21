@@ -1,0 +1,51 @@
+name: Render Promotional Video
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render Madrasat Al-Ikhwa Promo MP4
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Remotion
+        run: npx remotion browser ensure
+
+      - name: Ensure color emoji font for Arabic CTA badge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji
+          fc-cache -f
+
+      - name: Type-check TypeScript
+        run: npx tsc --noEmit
+
+      - name: Render 30-second MP4 video
+        run: npx remotion render MadrasatAlIkhwaPromo out/madrasat-al-ikhwa-promo.mp4
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: madrasat-al-ikhwa-promo-mp4
+          path: out/madrasat-al-ikhwa-promo.mp4
+          if-no-files-found: error
+          retention-days: 30
